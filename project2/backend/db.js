@@ -25,7 +25,7 @@ async function testConnection() {
         console.log(`   - Port:     ${process.env.DB_PORT || 3306}`);
         connection.release();
     } catch (error) {
-        console.error('Database connection failed:', error.message);
+        console.error('Database connection failed:', error);
     }
 }
 
