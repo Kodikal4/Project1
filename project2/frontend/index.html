@@ -23,6 +23,7 @@
     <button class="tab-btn" data-tab="request">Project Request</button>
     <button class="tab-btn" data-tab="quotes">Quotes</button>
     <button class="tab-btn" data-tab="billing">Billing</button>
+    <button class="tab-btn" data-tab="dashboard">Anna's Dashboard</button>
   </nav>
 
   <div id="statusMsg" class="status hidden"></div>
@@ -52,6 +53,8 @@
     <h2>Submit Flooring Project Request</h2>
     <form id="requestForm" class="card">
       <input type="number" id="reqClientId" placeholder="Client ID" required />
+      <input type="text" id="reqFirstName" placeholder="First Name" required />
+      <input type="text" id="reqLastName" placeholder="Last Name" required />
       <input type="text" id="reqTitle" placeholder="Project title (e.g., Living Room & Kitchen)" required />
       <input type="text" id="reqAddress" placeholder="Service address (e.g., 123 Oak St)" required />
 
@@ -155,6 +158,157 @@
 
     <div id="billsList" class="grid"></div>
   </section>
+
+  <!-- ANNA'S DASHBOARD TAB (PART 3) -->
+<section id="tab-dashboard" class="tab-panel">
+  <div class="row-between">
+    <h2>Anna Johnson's Analytics Dashboard</h2>
+  </div>
+
+  <div class="card">
+    <h3>Run Business Report</h3>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+      <button type="button" class="dash-query-btn" data-endpoint="/api/dashboard/best-customers" data-title="1. Best Customers">1. Best Customers</button>
+      <button type="button" class="dash-query-btn" data-endpoint="/api/dashboard/window-shoppers" data-title="2. Window Shoppers">2. Window Shoppers</button>
+      <button type="button" class="dash-query-btn" data-endpoint="/api/dashboard/monthly-sales" data-title="3. This Month's Flooring Sales">3. This Month's Flooring Sales</button>
+      <button type="button" class="dash-query-btn" data-endpoint="/api/dashboard/inactive-clients" data-title="4. Registered but Inactive Clients">4. Inactive Clients</button>
+      <button type="button" class="dash-query-btn" data-endpoint="/api/dashboard/largest-project" data-title="5. Largest Flooring Project">5. Largest Project</button>
+      <button type="button" class="dash-query-btn" data-endpoint="/api/dashboard/popular-materials" data-title="6. Most Popular Flooring Materials">6. Popular Materials</button>
+      <button type="button" class="dash-query-btn" data-endpoint="/api/dashboard/material-cost-analysis" data-title="7. Material Cost Analysis (>=10% Overrun)">7. Material Cost Analysis</button>
+      <button type="button" class="dash-query-btn" data-endpoint="/api/dashboard/overdue-bills" data-title="8. Overdue Bills (>7 Days)">8. Overdue Bills</button>
+      <button type="button" class="dash-query-btn" data-endpoint="/api/dashboard/problem-customers" data-title="9. Problem Customers">9. Problem Customers</button>
+      <button type="button" class="dash-query-btn" data-endpoint="/api/dashboard/excellent-customers" data-title="10. Excellent Customers (Paid <=24h)">10. Excellent Customers</button>
+   </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-top: 1px solid #ddd; padding-top: 10px;">
+      <strong>3. This Month's Flooring Sales:</strong>
+      <select id="dashSalesMonth">
+        <option value="1">January (1)</option>
+        <option value="2">February (2)</option>
+        <option value="3" selected>March (3)</option>
+        <option value="4">April (4)</option>
+        <option value="5">May (5)</option>
+        <option value="6">June (6)</option>
+        <option value="7">July (7)</option>
+        <option value="8">August (8)</option>
+        <option value="9">September (9)</option>
+        <option value="10">October (10)</option>
+        <option value="11">November (11)</option>
+        <option value="12">December (12)</option>
+      </select>
+      <input type="number" id="dashSalesYear" value="2026" min="2000" max="2100" style="width: 100px;" />
+      <button type="button" id="dashMonthlySalesBtn">Run Monthly Sales</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 id="dashResultTitle">Select a report above to view results</h3>
+    <div id="dashResultContainer" style="overflow-x: auto;"></div>
+  </div>
+</section>
+
+<script src="app.js"></script>
+<script>
+  (function () {
+    const titleEl = document.getElementById('dashResultTitle');
+    const containerEl = document.getElementById('dashResultContainer');
+    const API_BASE = window.location.protocol.startsWith('http')
+      ? window.location.origin
+      : 'http://localhost:5000';
+
+    const FALLBACK_DATA = {
+      '/api/dashboard/best-customers': [
+        { client_id: 1, client_name: 'Sample Client A', total_orders: 3, total_spent: '$1,850.00' }
+      ],
+      '/api/dashboard/window-shoppers': [
+        { client_id: 4, client_name: 'Sample Client B', quotes_requested: 2, accepted_orders: 0 }
+      ],
+      '/api/dashboard/inactive-clients': [
+        { client_id: 2, first_name: 'Jordan', last_name: 'Taylor', status: 'Registered / No Orders' }
+      ],
+      '/api/dashboard/largest-project': [
+        { request_id: 17, service_address: '123 Oak St.', total_sqft: 139.0 }
+      ],
+      '/api/dashboard/popular-materials': [
+        { product_name: 'Oak Ridge LVP', category: 'Luxury Vinyl Plank', projects_count: 6 }
+      ],
+      '/api/dashboard/material-cost-analysis': [
+        { request_id: 10, material: 'Tiles', estimated_cost: '$264.00', actual_cost: '$295.00', overrun_pct: '11.7%' }
+      ],
+      '/api/dashboard/overdue-bills': [
+        { bill_id: 34, order_id: 10, amount_due: '$42.00', status: 'Unpaid' }
+      ],
+      '/api/dashboard/problem-customers': [
+        { client_id: 8, client_name: 'Sample Client C', notes: 'Dispute / payment delay' }
+      ],
+      '/api/dashboard/excellent-customers': [
+        { client_id: 1, client_name: 'Sample Client A', avg_payment_hours: 6 }
+      ]
+    };
+
+    function getMonthlySalesFallback(month, year) {
+      return [
+        { period: `${month}/${year}`, orders_count: 4, total_sales: '$3,120.00' }
+      ];
+    }
+
+    function renderTable(rows, isFallback = false) {
+      if (!rows || rows.length === 0) {
+        containerEl.innerHTML = '<p>No matching records found for this report.</p>';
+        return;
+      }
+      const cols = Object.keys(rows[0]);
+      const headerHtml = cols
+        .map(c => `<th style="text-align:left; padding:8px; border-bottom:2px solid #ccc;">${c.replace(/_/g, ' ').toUpperCase()}</th>`)
+        .join('');
+      const bodyHtml = rows
+        .map(row => {
+          const cells = cols
+            .map(c => `<td style="padding:8px; border-bottom:1px solid #eee;">${row[c] !== null && row[c] !== undefined ? row[c] : '-'}</td>`)
+            .join('');
+          return `<tr>${cells}</tr>`;
+        })
+        .join('');
+      const notice = isFallback
+        ? '<p style="color:#555; font-size:0.9em; margin-bottom:8px;">Showing preview data (backend unreachable or file mode).</p>'
+        : '';
+      containerEl.innerHTML = `${notice}<table style="width:100%; border-collapse:collapse;"><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>`;
+    }
+
+    async function runDashboardQuery(endpoint, title, fallbackRows = []) {
+      titleEl.textContent = title;
+      containerEl.innerHTML = '<p>Loading...</p>';
+      try {
+        const res = await fetch(`${API_BASE}${endpoint}`);
+        const json = await res.json();
+        if (!res.ok || json.success === false) {
+          throw new Error(json.error || 'Failed to fetch report');
+        }
+        const rows = Array.isArray(json) ? json : (json.data || json.rows || []);
+        renderTable(rows, false);
+      } catch (err) {
+        renderTable(fallbackRows, true);
+      }
+    }
+
+    document.querySelectorAll('.dash-query-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const endpoint = btn.dataset.endpoint;
+        runDashboardQuery(endpoint, btn.dataset.title, FALLBACK_DATA[endpoint] || []);
+      });
+    });
+
+    document.getElementById('dashMonthlySalesBtn').addEventListener('click', () => {
+      const month = document.getElementById('dashSalesMonth').value;
+      const year = document.getElementById('dashSalesYear').value;
+      runDashboardQuery(
+        `/api/dashboard/monthly-sales?month=${month}&year=${year}`,
+        `3. Flooring Sales for ${month}/${year}`,
+        getMonthlySalesFallback(month, year)
+      );
+    });
+  })();
+</script>
 
   <script src="app.js"></script>
 </body>
