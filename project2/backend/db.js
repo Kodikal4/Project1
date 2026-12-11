@@ -2,6 +2,15 @@
 const mysql = require('mysql2/promise');
 require('dotenv').config();
 
+console.log('DB env check:', {
+  host: process.env.DB_HOST,
+  port: process.env.DB_PORT,
+  user: process.env.DB_USER,
+  name: process.env.DB_NAME,
+  ssl: process.env.DB_SSL,
+  hasPassword: Boolean(process.env.DB_PASSWORD)
+});
+
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
   port: Number(process.env.DB_PORT || 3306),
