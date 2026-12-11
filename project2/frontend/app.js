@@ -1,3 +1,4 @@
+
 const API_URL = "/api";
 const UPLOADS_URL = "http://localhost:5000/uploads";
 let currentRole = "client";
@@ -134,6 +135,11 @@ document.getElementById("requestForm").addEventListener("submit", async (e) => {
   const formData = new FormData();
   formData.append("client_id", document.getElementById("reqClientId").value);
   formData.append("service_address", serviceAddress);
+  formData.append("firstName", document.getElementById("reqFirstName").value.trim());
+  formData.append("lastName", document.getElementById("reqLastName").value.trim());
+  formData.append("email", document.getElementById("reqEmail").value.trim());
+  formData.append("phone_number", document.getElementById("reqPhone").value.trim());
+  formData.append("card_number", document.getElementById("reqCard").value.replace(/\D/g, ""));
   formData.append("project_title", document.getElementById("reqTitle").value.trim());
   formData.append("notes", document.getElementById("reqNotes").value.trim());
   formData.append("total_sqft", String(totalSqft));
